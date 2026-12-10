@@ -12,6 +12,6 @@
   reverse_proxy {$STORAGE_UPSTREAM:minio:9000}
 }
 
-www.shiyi1314.top {
+www.shiyi1324.top {
   redir {$PUBLIC_HOST}{uri} permanent
 }
