@@ -99,7 +99,7 @@ describe("Qwen Omni audio transcription", () => {
   it.each([
     ["InternalError", "server_error"], ["Throttling.RateQuota", "rate_limited"],
     ["DataInspectionFailed", "invalid_request"], ["Throttling.AllocationQuota", "invalid_request"],
-    ["InvalidApiKey", "unauthorized"], ["unknown-secret-sentinel", "invalid_request"]
+    ["InvalidApiKey", "unauthorized"], ["unknown-secret-sentinel", "server_error"]
   ])("classifies streaming %s without storing upstream messages", async (code, kind) => {
     await withAudio(async (audioFile) => {
       const id = "761fcd5e-071f-4ef0-8564-fbc7855a7650";

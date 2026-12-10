@@ -17,6 +17,21 @@ function fixture(): AnalysisRun {
 }
 
 describe("NotesPage", () => {
+  it("shows saved chapter points before the overview and seeks to the chapter start", () => {
+    const run = fixture();
+    run.summary = { oneLineSummary: "", overallSummary: "", chapters: [{
+      id: "c1", title: "关键词策略", start: 16, summary: "组合使用长尾词。",
+      sourceSegmentIds: [], bullets: [{ text: "先写产品用途。", sourceSegmentIds: [] }]
+    }] };
+    const playerRef = createRef<PlayerController>();
+    render(<NotesPage run={run} playbackUrl="blob:video" playerRef={playerRef} onAttach={vi.fn()} />);
+    const seek = vi.fn();
+    playerRef.current!.seek = seek;
+    expect(screen.getByText("先写产品用途。").compareDocumentPosition(screen.getByText("核心观点")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "回看关键词策略，00:16" }));
+    expect(seek).toHaveBeenCalledWith(16);
+  });
+
   it("shows detailed notes and seeks from a citation", async () => {
     const playerRef = createRef<PlayerController>();
     playerRef.current = { seek: vi.fn(), enableSound: vi.fn(), getCurrentTime: vi.fn(() => 0), getPaused: vi.fn(() => true) };

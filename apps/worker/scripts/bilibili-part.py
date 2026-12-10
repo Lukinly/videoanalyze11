@@ -4,15 +4,15 @@
 import asyncio
 import json
 import os
+import re
 import sys
 
 import aiohttp
 from bilibili_api import video
-from bilibili_api.video import AudioQuality, VideoDownloadURLDataDetecter
 
 MAX_AUDIO_BYTES = 512 * 1024 * 1024
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 videoanalyze/1.0",
+    "User-Agent": "Mozilla/5.0",
     "Origin": "https://www.bilibili.com",
     "Referer": "https://www.bilibili.com/",
 }
@@ -39,31 +39,63 @@ async def subtitle(item: video.Video, page_index: int):
 
 
 async def audio(item: video.Video, page_index: int, output_dir: str):
-    download = await item.get_download_url(page_index=page_index)
-    detector = VideoDownloadURLDataDetecter(download)
-    streams = detector.detect_best_streams(
-        audio_max_quality=AudioQuality._64K,
-        codecs=[],
-        no_dolby_audio=True,
-        no_hires=True,
-    )
-    candidates = [stream for stream in streams if stream is not None and hasattr(stream, "audio_quality")]
-    if not candidates and not detector.check_flv_mp4_stream() and len(streams) >= 2 and streams[1] is not None:
-        candidates = [streams[1]]
-    if not candidates:
-        raise RuntimeError("public audio stream is unavailable")
+    pages = await item.get_pages()
+    cid = pages[page_index]["cid"]
     os.makedirs(output_dir, exist_ok=True)
     target = os.path.join(output_dir, "source.m4a")
-    total = 0
-    async with aiohttp.ClientSession(headers=HEADERS) as session:
-        async with session.get(candidates[0].url, timeout=aiohttp.ClientTimeout(total=300)) as response:
+    partial = target + ".part"
+    timeout = aiohttp.ClientTimeout(total=300, connect=12, sock_read=30)
+    async with aiohttp.ClientSession(headers=HEADERS, trust_env=True, timeout=timeout) as session:
+        # Resolve the signed media URLs and fetch their bytes over the same transport.
+        async with session.get("https://api.bilibili.com/x/player/playurl", params={
+            "bvid": item.get_bvid(), "cid": cid, "fnval": 16
+        }) as response:
             response.raise_for_status()
-            with open(target, "wb") as handle:
-                async for chunk in response.content.iter_chunked(1024 * 1024):
-                    total += len(chunk)
-                    if total > MAX_AUDIO_BYTES:
-                        raise RuntimeError("audio exceeds 512 MiB limit")
-                    handle.write(chunk)
+            payload = await response.json()
+        tracks = (payload.get("data") or {}).get("dash", {}).get("audio") or []
+        if not tracks:
+            raise RuntimeError("public audio stream is unavailable")
+        track = min(tracks, key=lambda entry: entry["bandwidth"])
+        urls = dict.fromkeys([track["baseUrl"], *(track.get("backupUrl") or [])])
+        for url in urls:
+            try:
+                total = 0
+                with open(partial, "wb") as handle:
+                    while True:
+                        end = total + 1024 * 1024 - 1
+                        async with session.get(url, headers={"Range": f"bytes={total}-{end}"}) as response:
+                            response.raise_for_status()
+                            expected = None
+                            if response.status == 206:
+                                match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", response.headers.get("Content-Range", ""))
+                                if not match:
+                                    raise aiohttp.ClientPayloadError("invalid media range")
+                                start, last, expected = map(int, match.groups())
+                                if start != total or not start <= last <= end or last >= expected:
+                                    raise aiohttp.ClientPayloadError("unexpected media range")
+                                if expected > MAX_AUDIO_BYTES:
+                                    raise RuntimeError("audio exceeds 512 MiB limit")
+                            elif total or response.status != 200:
+                                raise aiohttp.ClientPayloadError("media range was ignored")
+                            async for chunk in response.content.iter_chunked(1024 * 1024):
+                                total += len(chunk)
+                                if total > MAX_AUDIO_BYTES:
+                                    raise RuntimeError("audio exceeds 512 MiB limit")
+                                handle.write(chunk)
+                            if expected is not None and total != last + 1:
+                                raise aiohttp.ClientPayloadError("incomplete media range")
+                            if expected is None or total == expected:
+                                break
+                if total:
+                    os.replace(partial, target)
+                    return
+            except (aiohttp.ClientError, asyncio.TimeoutError):
+                continue
+            finally:
+                if os.path.exists(partial):
+                    os.remove(partial)
+    raise RuntimeError("Bilibili audio download failed on all provided CDN URLs")
+
 
 
 async def frames(item: video.Video, page_index: int):

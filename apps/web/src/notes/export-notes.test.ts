@@ -11,7 +11,7 @@ const notes = {
 
 describe("AI notes exports", () => {
   it("renders headings and traceable timestamps as Markdown", () => {
-    expect(exportNotesMarkdown(notes)).toContain("## 结构类型");
+    expect(exportNotesMarkdown(notes)).toContain("\n#### 结构类型\n");
     expect(exportNotesMarkdown(notes)).toContain("[01:05]");
   });
 

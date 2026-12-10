@@ -1,20 +1,13 @@
 import { useState } from "react";
-import type { TranscriptSegment } from "@videoanalyze/domain";
+import { formatTimestamp, type TranscriptSegment } from "@videoanalyze/domain";
+
+export { formatTimestamp };
 
 type TranscriptPanelProps = {
   segments: TranscriptSegment[];
   onSeek: (seconds: number) => void;
   activeSegmentId?: string;
 };
-
-export function formatTimestamp(seconds: number) {
-  const safeSeconds = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(safeSeconds / 3600);
-  const minutes = Math.floor((safeSeconds % 3600) / 60);
-  const remainder = safeSeconds % 60;
-  const formatted = [minutes, remainder].map((value) => String(value).padStart(2, "0"));
-  return hours > 0 ? `${String(hours).padStart(2, "0")}:${formatted.join(":")}` : formatted.join(":");
-}
 
 export function TranscriptPanel({ segments, onSeek, activeSegmentId }: TranscriptPanelProps) {
   return (

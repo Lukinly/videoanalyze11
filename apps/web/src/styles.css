@@ -433,11 +433,22 @@ body { background: #fff; }
 .notes-export { display: flex; gap: .5rem; margin-top: 1.25rem; }
 .notes-export button { background: #eef1fc; border: 1px solid #dfe1f2; border-radius: 999px; color: #4e54a9; font-size: .74rem; font-weight: 720; padding: .48rem .72rem; }
 .notes-overview, .notes-review { background: linear-gradient(135deg,#eef5ff,#f5f0ff); border-radius: 14px; margin: 2rem 0; padding: 1.2rem 1.4rem; }
-.notes-document h2, .notes-document h3, .notes-document h4 { color: #252d61; letter-spacing: -.025em; line-height: 1.25; }
+.notes-document h2, .notes-document h3, .notes-document h4, .notes-document h5 { color: #252d61; letter-spacing: -.025em; line-height: 1.25; }
+.notes-chapters, .notes-details { padding-top: 1.5rem; }
+.notes-chapters + .notes-details { border-top: 2px solid var(--line); margin-top: 2rem; }
+.notes-chapters > h2, .notes-details > h2 { margin: 0; }
+.notes-document .notes-intro { color: #606680; margin: .4rem 0 1rem; }
+.notes-chapters > ol { list-style: none; padding: 0; margin: 0; }
+.notes-chapters > ol > li { border-inline-start: 2px solid #dadff6; padding: .3rem 1rem .6rem; margin: .85rem 0; overflow-wrap: anywhere; }
+.notes-chapters header { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .7rem; }
+.notes-chapters h3 { font-size: 1.05rem; margin: 0; }
+.notes-chapters .note-time-range { font-weight: 700; padding: .1rem 0; }
+.notes-chapters p { color: #606680; margin: .3rem 0; }
+.notes-chapters ul { padding-inline-start: 1.35rem; margin: .35rem 0 0; }
 .notes-section { border-top: 1px solid #ececf4; padding: 2rem 0 1.5rem; }
 .note-section-heading { align-items: center; display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin-bottom: 1.3rem; }
 .note-section-title { align-items: baseline; display: flex; gap: .7rem; min-width: 0; }
-.note-section-title h2, .note-section-title h3, .note-section-title h4 { font-size: 1.3rem; margin: 0; overflow-wrap: anywhere; }
+.note-section-title :is(h3, h4, h5) { font-size: 1.3rem; margin: 0; overflow-wrap: anywhere; }
 .note-section-index { color: #a5a3be; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .note-time-range { align-items: center; background: transparent; border: 0; border-radius: 6px; color: #9470dc; display: inline-flex; font-size: .85rem; font-variant-numeric: tabular-nums; gap: .3rem; line-height: 1.6; padding: .25rem .4rem; white-space: nowrap; }
 .note-time-range:hover:not(:disabled) { background: #f3edff; color: #7047bd; }

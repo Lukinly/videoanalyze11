@@ -1,3 +1,4 @@
+import { formatTranscriptText } from "@videoanalyze/domain";
 import { useEffect, useRef, useState } from "react";
 import { api, type AnalysisRun } from "../api/client";
 import { exportAnalysisMarkdown } from "./export-markdown";
@@ -9,6 +10,7 @@ export function ResultActions({ run, onAttach, onDeleted, inspectLocalFile = ins
   inspectLocalFile?: (file: File, url: string) => Promise<number>;
   allowLocalAttach?: boolean;
 }) {
+  const segments = run.transcript?.segments;
   const localUrl = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => () => { if (localUrl.current) revokeObjectUrl(localUrl.current); }, []);
@@ -32,11 +34,11 @@ export function ResultActions({ run, onAttach, onDeleted, inspectLocalFile = ins
     }
   }
 
-  function downloadMarkdown() {
-    const url = URL.createObjectURL(new Blob([exportAnalysisMarkdown(run)], { type: "text/markdown;charset=utf-8" }));
+  function download(content: string, extension: string, mimeType: string) {
+    const url = URL.createObjectURL(new Blob([content], { type: `${mimeType};charset=utf-8` }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${safeName(run.fileName ?? "analysis")}.md`;
+    link.download = `${safeName(run.fileName ?? "analysis")}.${extension}`;
     link.click();
     revokeObjectUrl(url);
   }
@@ -49,7 +51,8 @@ export function ResultActions({ run, onAttach, onDeleted, inspectLocalFile = ins
 
   return <div className="result-actions">
     {allowLocalAttach && <label className="secondary-button local-file-button">重新选择本地原视频<input className="visually-hidden" aria-label="重新选择本地原视频" type="file" accept="video/*" onChange={(event) => void attach(event.target.files?.[0])} /></label>}
-    {run.resultAvailability === "available" && <button className="secondary-button" type="button" onClick={downloadMarkdown}>导出 Markdown</button>}
+    {run.resultAvailability === "available" && <button className="secondary-button" type="button" onClick={() => download(exportAnalysisMarkdown(run), "md", "text/markdown")}>导出 Markdown</button>}
+    {run.resultAvailability === "available" && segments && segments.length > 0 && <button className="secondary-button" type="button" onClick={() => download(formatTranscriptText(segments), "逐字稿.txt", "text/plain")}>下载逐字稿 TXT</button>}
     {run.resultAvailability !== "deleted" && <button className="danger-button" type="button" onClick={() => void deleteResults()}>永久删除结果</button>}
     {error && <p className="error-text">{error}</p>}
   </div>;

@@ -43,6 +43,19 @@ corepack pnpm test
 corepack pnpm build
 ```
 
+## 生成逐字稿
+
+网页中，上传视频或导入平台链接并开始分析。分析完成后，在播放器右侧的「逐字稿」中点击任一段可以跳转播放，点击播放器下方的「下载逐字稿 TXT」即可保存带时间戳的全文。已有分析也可以直接下载。
+
+在本机只生成逐字稿时，安装依赖和 FFmpeg/FFprobe，在仓库根目录的 `.env` 中设置可调用语音识别模型的 `LLM_API_KEY`，然后运行：
+
+```bash
+corepack pnpm build
+corepack pnpm transcribe "课程录像.mp4"
+```
+
+命令使用现有的 `ASR_API_BASE_URL` 和 `ASR_MODEL` 配置，将第一条音轨分段发送给语音识别服务。它也接受纯音频文件，可独立于 Web、数据库和队列运行。默认在源文件旁生成 `课程录像.逐字稿.txt`，每行包含起始时间和原话。第二个参数可指定输出路径；如果目标文件已存在，命令会提示另选文件名。
+
 ## 本机快速启动（macOS，无需 Docker）
 
 ```bash

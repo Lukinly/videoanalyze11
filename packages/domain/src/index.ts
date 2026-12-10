@@ -9,3 +9,4 @@ export * from "./provider.js";
 export * from "./quota.js";
 export * from "./retention.js";
 export * from "./summary.js";
+export * from "./transcript-text.js";

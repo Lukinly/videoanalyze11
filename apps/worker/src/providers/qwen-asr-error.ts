@@ -30,12 +30,13 @@ export class QwenAsrError extends ProviderError {
 
 export function qwenAsrError(payload: unknown, response: Response, streaming: boolean): QwenAsrError {
   const root = record(payload), error = record(root.error);
-  const candidate = error.code ?? root.code ?? error.type;
-  const code = typeof candidate === "string" && Object.hasOwn(codes, candidate) ? candidate : undefined;
+  const code = [error.code, root.code, error.type].find(
+    (value): value is string => typeof value === "string" && Object.hasOwn(codes, value)
+  );
   const id = root.request_id ?? error.request_id ?? response.headers.get("x-request-id") ?? response.headers.get("x-dashscope-request-id");
   // Request IDs are hexadecimal UUIDs, rather than arbitrary provider text.
   const requestId = typeof id === "string" && /^(?:[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(id) ? id : undefined;
-  const fallback: ProviderFailureKind = streaming ? "invalid_request" : response.status === 401 || response.status === 403 ? "unauthorized" : response.status === 429 ? "rate_limited" : response.status >= 500 ? "server_error" : "invalid_request";
+  const fallback: ProviderFailureKind = streaming ? "server_error" : response.status === 401 || response.status === 403 ? "unauthorized" : response.status === 429 ? "rate_limited" : response.status >= 500 ? "server_error" : "invalid_request";
   const prefix = streaming ? "Qwen ASR streaming error" : `provider request failed with status ${response.status}: Qwen ASR request rejected`;
   const details = [code ? `code=${code}` : streaming ? "code=unrecognized" : "", requestId ? `request_id=${requestId}` : ""].filter(Boolean).join("; ");
   const retryAfter = Number(response.headers.get("retry-after"));

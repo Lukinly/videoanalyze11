@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.20.0",
   "scripts": {
     "test": "vitest run",
+    "transcribe": "node --env-file-if-exists=.env apps/worker/dist/cli/transcribe.js",
     "test:v0": "corepack pnpm test",
     "lint": "eslint .",
     "typecheck": "tsc -b",
